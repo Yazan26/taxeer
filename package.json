@@ -1,0 +1,10 @@
+{
+  "name": "taxeer",
+  "version": "1.0.0",
+  "license": "MIT",
+  "repository": "github:Yazan26/taxeer",
+  "type": "module",
+  "description": "Stuur een auto-advertentie, krijg een eerlijk oordeel.",
+  "scripts": { "start": "node --no-warnings server.js" },
+  "engines": { "node": ">=22.13" }
+}

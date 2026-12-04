@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Taxeer · demo</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Stuur een auto-advertentie, krijg een eerlijk oordeel.">
+  <meta name="theme-color" content="#F3F0E8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11100D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Taxeer">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="demo-flag" href="../">Demo · <b>draai het zelf</b> →</a>
+  <div id="app"></div>
+  <nav class="tabbar" id="tabbar" hidden>
+    <a href="#/" data-tab="garage">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Garage</span>
+    </a>
+    <a href="#/compare" data-tab="compare">
+      <svg viewBox="0 0 24 24"><path d="M4 20V9M10 20V4M16 20v-8M22 20H2"/></svg>
+      <span>Vergelijk</span>
+    </a>
+    <a href="#/new" class="tab-cta" data-tab="new" aria-label="Nieuwe check">
+      <span class="cta-disc"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+    </a>
+    <a href="#/new?mode=plate" data-tab="plate">
+      <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 7v10"/></svg>
+      <span>Kenteken</span>
+    </a>
+    <a href="#/new?mode=shots" data-tab="shots">
+      <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg>
+      <span>Screenshot</span>
+    </a>
+  </nav>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="sheet-root"></div>
+  <script src="fixtures.js"></script>
+  <script src="mock.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

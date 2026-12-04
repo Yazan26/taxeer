@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Taxeer: laat een AI-taxateur naar die tweedehands auto kijken</title>
+  <meta name="description" content="Plak een Marktplaats- of AutoScout24-link, of alleen een kenteken. Taxeer combineert de advertentie met het RDW-register en geeft een eerlijk oordeel, risico's en een biedadvies. Open source, draait op je eigen computer.">
+  <meta property="og:title" content="Taxeer: een eerlijk oordeel over die tweedehands auto">
+  <meta property="og:description" content="Advertentie + RDW + AI = score, risico's en biedadvies. Open source, draait lokaal.">
+  <meta property="og:image" content="https://yazan26.github.io/taxeer/img/rapport.png">
+  <meta name="theme-color" content="#F3F0E8">
+  <link rel="icon" href="demo/icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    :root {
+      --bg: #F3F0E8; --paper: #FBFAF6; --sunk: #EAE6DB; --ink: #15140F; --ink-2: #4A4740; --mute: #8A857A;
+      --line: #DDD7C9; --plate: #F5C400; --eu: #1D44A8; --go: #1F7A45; --go-bg: #DDEFE3; --stop: #B3261E; --stop-bg: #F6D8D4;
+      --mid: #B86E00; --mid-bg: #F7E8CC;
+      --f: 'Archivo', system-ui, sans-serif; --m: 'JetBrains Mono', ui-monospace, monospace;
+      --shadow: 0 1px 0 rgba(21,20,15,.04), 0 18px 40px -20px rgba(21,20,15,.35);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--f); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .mono { font-family: var(--m); }
+
+    /* nav */
+    nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    nav .wrap { display: flex; align-items: center; gap: 22px; height: 60px; }
+    .logo { font: 900 26px/1 var(--f); font-stretch: 62%; letter-spacing: -.01em; text-transform: uppercase; text-decoration: none; display: flex; align-items: center; gap: 8px; }
+    .logo i { font: 700 10px/1 var(--m); font-style: normal; background: var(--plate); padding: 4px 5px; border-radius: 4px; }
+    nav .links { margin-left: auto; display: flex; gap: 22px; font: 500 14px/1 var(--m); }
+    nav .links a { text-decoration: none; color: var(--ink-2); }
+    nav .links a:hover { color: var(--ink); }
+    @media (max-width: 720px) { nav .links a:not(.gh) { display: none; } }
+
+    /* buttons */
+    .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 20px; border-radius: 12px; font: 700 16px/1 var(--f); text-decoration: none; border: 1.5px solid var(--ink); transition: transform .15s; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn.primary { background: var(--plate); border-color: var(--plate); box-shadow: 0 6px 0 -2px #C99F00; }
+    .btn.ghost { background: transparent; }
+    .btn svg { width: 18px; height: 18px; }
+
+    /* hero */
+    .hero { padding: 72px 0 40px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; }
+    .eyebrow { font: 500 13px/1 var(--m); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); display: flex; align-items: center; gap: 10px; }
+    .plate { display: inline-flex; align-items: stretch; border-radius: 5px; overflow: hidden; border: 1.5px solid #111; font: 700 15px/1 var(--m); }
+    .plate b { background: var(--eu); color: #fff; font-size: 9px; padding: 0 4px; display: flex; align-items: flex-end; padding-bottom: 3px; }
+    .plate span { background: var(--plate); padding: 5px 8px; letter-spacing: .04em; }
+    h1 { font: 900 clamp(46px, 7vw, 92px)/.92 var(--f); font-stretch: 70%; letter-spacing: -.02em; text-transform: uppercase; margin: 18px 0 22px; }
+    h1 em { font-style: normal; background: linear-gradient(transparent 62%, var(--plate) 62%); }
+    .lead { font-size: 20px; color: var(--ink-2); max-width: 34ch; margin: 0 0 30px; }
+    .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+    .note { margin-top: 18px; font: 400 13px/1.5 var(--m); color: var(--mute); }
+
+    .phones { position: relative; height: 560px; }
+    .phone { position: absolute; width: 290px; border-radius: 44px; background: #111; padding: 10px; box-shadow: var(--shadow); }
+    .phone img { width: 100%; height: auto; aspect-ratio: 780 / 1328; border-radius: 34px; display: block; }
+    .phone::before { content: ''; position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 84px; height: 24px; border-radius: 20px; background: #111; z-index: 1; }
+    .phones .p1 { left: 0; top: 40px; transform: rotate(-6deg); }
+    .phones .p2 { right: 0; top: 0; transform: rotate(4deg); }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 44px; }
+      .phones { height: 440px; max-width: 460px; width: 100%; margin: 0 auto; }
+      .phone { width: 230px; }
+    }
+
+    /* sections */
+    section { padding: 80px 0; }
+    .kicker { font: 500 13px/1 var(--m); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin: 0 0 12px; }
+    h2 { font: 900 clamp(34px, 4.6vw, 56px)/.98 var(--f); font-stretch: 72%; text-transform: uppercase; letter-spacing: -.01em; margin: 0 0 18px; }
+    .sub { color: var(--ink-2); max-width: 58ch; margin: 0 0 40px; font-size: 18px; }
+    .band { background: var(--paper); border-block: 1px solid var(--line); }
+
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
+    .step { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 26px; }
+    .step::before { counter-increment: s; content: '0' counter(s); font: 700 13px/1 var(--m); color: var(--mute); display: block; margin-bottom: 18px; }
+    .step h3 { font: 800 22px/1.1 var(--f); margin: 0 0 8px; }
+    .step p { margin: 0; color: var(--ink-2); font-size: 16px; }
+    @media (max-width: 800px) { .steps { grid-template-columns: 1fr; } }
+
+    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+    .gallery figure { margin: 0; }
+    .gallery .phone { position: relative; width: 100%; border-radius: 34px; padding: 8px; }
+    .gallery .phone img { border-radius: 27px; }
+    .gallery .phone::before { top: 16px; width: 64px; height: 18px; }
+    .gallery figcaption { margin-top: 14px; font: 500 14px/1.4 var(--m); color: var(--ink-2); }
+    .gallery figcaption b { display: block; font: 800 18px/1.2 var(--f); color: var(--ink); margin-bottom: 2px; }
+    @media (max-width: 900px) { .gallery { grid-template-columns: repeat(2, 1fr); } }
+
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .feat { background: var(--paper); padding: 28px; }
+    .feat .ic { width: 40px; height: 40px; border-radius: 10px; background: var(--plate); display: grid; place-items: center; margin-bottom: 16px; }
+    .feat .ic svg { width: 21px; height: 21px; fill: none; stroke: #111; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .feat h3 { font: 800 19px/1.2 var(--f); margin: 0 0 6px; }
+    .feat p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+    @media (max-width: 900px) { .features { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .features { grid-template-columns: 1fr; } }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .card { border-radius: 16px; padding: 28px; border: 1px solid var(--line); background: var(--paper); }
+    .card h3 { font: 800 21px/1.2 var(--f); margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+    .card ul { margin: 0; padding: 0; list-style: none; }
+    .card li { padding: 9px 0 9px 28px; position: relative; border-top: 1px dashed var(--line); color: var(--ink-2); font-size: 16px; }
+    .card li:first-child { border-top: 0; }
+    .card li::before { position: absolute; left: 0; top: 9px; font: 700 15px/1.55 var(--m); }
+    .card.yes li::before { content: '✓'; color: var(--go); }
+    .card.no li::before { content: '×'; color: var(--stop); }
+    .tag { font: 700 11px/1 var(--m); padding: 5px 7px; border-radius: 6px; letter-spacing: .04em; }
+    .card.yes .tag { background: var(--go-bg); color: var(--go); }
+    .card.no .tag { background: var(--stop-bg); color: var(--stop); }
+    @media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
+
+    /* install */
+    .install { display: grid; grid-template-columns: 280px 1fr; gap: 48px; align-items: start; }
+    .req { position: sticky; top: 90px; }
+    .req h3 { font: 800 18px/1 var(--f); margin: 0 0 14px; }
+    .req ul { margin: 0 0 22px; padding: 0; list-style: none; }
+    .req li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15.5px; color: var(--ink-2); }
+    .req li b { color: var(--ink); display: block; }
+    .req li a { color: var(--eu); }
+    ol.how { margin: 0; padding: 0; list-style: none; counter-reset: h; }
+    ol.how > li { counter-increment: h; position: relative; padding: 0 0 34px 56px; }
+    ol.how > li::before { content: counter(h); position: absolute; left: 0; top: -2px; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; font: 700 15px/1 var(--m); }
+    ol.how > li::after { content: ''; position: absolute; left: 17.5px; top: 42px; bottom: 6px; width: 1px; background: var(--line); }
+    ol.how > li:last-child::after { display: none; }
+    ol.how h3 { font: 800 21px/1.2 var(--f); margin: 4px 0 6px; }
+    ol.how p { margin: 0 0 12px; color: var(--ink-2); }
+    pre { background: var(--ink); color: #EDE8DC; border-radius: 12px; padding: 16px 18px; margin: 0 0 10px; overflow-x: auto; font: 400 14px/1.6 var(--m); position: relative; }
+    pre .c { color: #8A857A; }
+    pre .y { color: var(--plate); }
+    code { font: 500 .88em var(--m); background: var(--sunk); padding: 2px 6px; border-radius: 5px; }
+    .copy { position: absolute; top: 10px; right: 10px; background: #2A2822; color: #CFC8B7; border: 0; border-radius: 7px; font: 500 12px/1 var(--m); padding: 7px 9px; cursor: pointer; }
+    .copy:hover { color: #fff; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+    .tabs button { font: 600 13px/1 var(--m); padding: 8px 11px; border-radius: 8px; border: 1px solid var(--line); background: transparent; cursor: pointer; color: var(--ink-2); }
+    .tabs button[aria-selected=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    [data-os-panel][hidden] { display: none; }
+    @media (max-width: 860px) { .install { grid-template-columns: 1fr; } .req { position: static; } }
+
+    .faq details { border-top: 1px solid var(--line); padding: 18px 0; }
+    .faq details:last-child { border-bottom: 1px solid var(--line); }
+    .faq summary { font: 700 19px/1.3 var(--f); cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 20px; }
+    .faq summary::after { content: '+'; font: 400 24px/1 var(--m); color: var(--mute); }
+    .faq details[open] summary::after { content: '−'; }
+    .faq p { color: var(--ink-2); margin: 10px 0 0; max-width: 70ch; }
+
+    .final { text-align: center; padding: 90px 0; }
+    .final h2 { margin-bottom: 14px; }
+    .final .cta { justify-content: center; }
+
+    footer { border-top: 1px solid var(--line); padding: 30px 0 40px; font: 400 14px/1.6 var(--m); color: var(--mute); }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; align-items: center; }
+    footer a { color: var(--ink-2); }
+    .me { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .me img { width: 36px; height: 36px; border-radius: 50%; background: var(--sunk); }
+    .me b { color: var(--ink); font-family: var(--f); font-size: 15px; display: block; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="logo" href="#">Taxeer <i>NL</i></a>
+      <div class="links">
+        <a href="#hoe">Hoe het werkt</a>
+        <a href="#installeren">Installeren</a>
+        <a href="demo/">Demo</a>
+        <a class="gh" href="https://github.com/Yazan26/taxeer">GitHub ↗</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="wrap hero">
+    <div>
+      <div class="eyebrow"><span class="plate"><b>NL</b><span>TA-XE-ER</span></span> open source · draait lokaal</div>
+      <h1>Koop geen <em>miskoop</em>.</h1>
+      <p class="lead">Plak een link van Marktplaats of AutoScout24, of alleen een kenteken. Taxeer legt de advertentie naast het RDW-register en vertelt je eerlijk wat je ervan moet denken.</p>
+      <div class="cta">
+        <a class="btn primary" href="demo/">Probeer de demo →</a>
+        <a class="btn ghost" href="#installeren">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          Zelf draaien
+        </a>
+      </div>
+      <p class="note">Gratis en zonder account. Je hebt alleen Node en de Claude CLI nodig.</p>
+    </div>
+    <div class="phones" aria-hidden="true">
+      <div class="phone p1"><img src="img/garage.png" alt=""></div>
+      <div class="phone p2"><img src="img/rapport-2.png" alt=""></div>
+    </div>
+  </header>
+
+  <section id="hoe">
+    <div class="wrap">
+      <p class="kicker">Hoe het werkt</p>
+      <h2>Van link naar oordeel<br>in ongeveer een minuut</h2>
+      <p class="sub">Taxeer doet wat een ervaren keurmeester zou doen: de advertentie lezen, de papieren checken en weten welke problemen bij juist deze motor horen.</p>
+      <div class="steps">
+        <div class="step"><h3>Plak je link</h3><p>Een Marktplaats- of AutoScout24-advertentie, een kenteken, of screenshots van een advertentie op Facebook of ergens anders.</p></div>
+        <div class="step"><h3>Taxeer zoekt het uit</h3><p>Het leest die ene advertentie, haalt het kenteken op bij de RDW (APK, gebreken, terugroepacties, tellerstand) en laat Claude alles naast elkaar leggen.</p></div>
+        <div class="step"><h3>Jij krijgt het rapport</h3><p>Een score van 1 tot 10, de risico's van deze motor en bak, vragen voor de verkoper, een checklist voor de bezichtiging en wat je kunt bieden.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <p class="kicker">Zo ziet het eruit</p>
+      <h2>Een keuringsrapport<br>in je broekzak</h2>
+      <p class="sub">Gemaakt voor je telefoon. Installeer het als app op je beginscherm en neem het mee naar de bezichtiging.</p>
+      <div class="gallery">
+        <figure><div class="phone"><img src="img/rapport.png" alt="Rapport van een Audi A4 met foto, prijs en status" loading="lazy"></div><figcaption><b>Alles op één plek</b>Advertentie, RDW en jouw notities.</figcaption></figure>
+        <figure><div class="phone"><img src="img/risicos.png" alt="Lijst met bekende risico's voor deze motor" loading="lazy"></div><figcaption><b>Bekende kwalen</b>Per motor, generatie en versnellingsbak.</figcaption></figure>
+        <figure><div class="phone"><img src="img/vergelijk.png" alt="Drie auto's naast elkaar vergeleken" loading="lazy"></div><figcaption><b>Vergelijken</b>Zet je kandidaten naast elkaar.</figcaption></figure>
+        <figure><div class="phone"><img src="img/nieuw.png" alt="Scherm om een link, kenteken of screenshot toe te voegen" loading="lazy"></div><figcaption><b>Link, kenteken of screenshot</b>Ook voor Facebook-advertenties.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="kicker">Wat je krijgt</p>
+      <h2>Meer dan een score</h2>
+      <p class="sub">Elk rapport gaat over déze auto: motorcodes, bouwjaren, bedragen en kilometers. Geen standaardadvies.</p>
+      <div class="features">
+        <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>RDW-check</h3><p>APK-datum en -gebreken, terugroepacties, tellerstand-oordeel, import en laatste eigenaarswissel, en of het klopt met de advertentie.</p></div>
+        <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div><h3>Risico's</h3><p>De bekende zwakke plekken van precies deze motor en bak, met hoe je ze herkent en wat reparatie kost.</p></div>
+        <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><h3>Biedadvies</h3><p>Een eerlijke prijsrange, een openingsbod en het bedrag waarbij je beter wegloopt.</p></div>
+        <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div><h3>Bezichtigingslijst</h3><p>Een checklist om af te vinken tijdens de proefrit, plus de vragen die je de verkoper moet stellen.</p></div>
+        <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Vraag het</h3><p>Stel vervolgvragen over de auto. Claude kent de advertentie, de RDW-gegevens en de foto's al.</p></div>
+        <div class="feat"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><h3>Je eigen garage</h3><p>Al je kandidaten met status (interesse, bezichtiging, afgevallen), favorieten en notities.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <p class="kicker">Netjes en privé</p>
+      <h2>Jij levert de link,<br>Taxeer kijkt alleen daar</h2>
+      <p class="sub">Taxeer is geen scraper. Het opent alleen de ene advertentie die jij plakt, zoals je browser dat ook zou doen.</p>
+      <div class="split">
+        <div class="card yes">
+          <h3><span class="tag">WEL</span> Wat Taxeer doet</h3>
+          <ul>
+            <li>Opent alleen de advertentie-link die jij zelf plakt</li>
+            <li>Vraagt kentekengegevens op bij de open data van de RDW</li>
+            <li>Bewaart alles op je eigen computer, in één SQLite-bestand</li>
+            <li>Gebruikt jouw eigen Claude-account voor de analyse</li>
+          </ul>
+        </div>
+        <div class="card no">
+          <h3><span class="tag">NIET</span> Wat Taxeer nooit doet</h3>
+          <ul>
+            <li>Zoekresultaten of hele websites doorzoeken</li>
+            <li>Gegevens naar een server van ons sturen: die bestaat niet</li>
+            <li>Accounts, tracking of analytics</li>
+            <li>Advertenties of gegevens opslaan voor iemand anders</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="installeren">
+    <div class="wrap">
+      <p class="kicker">Installeren</p>
+      <h2>Zelf draaien in vijf minuten</h2>
+      <p class="sub">Taxeer draait op je eigen computer. Met een gratis tunnel gebruik je het ook op je telefoon, waar je ook bent.</p>
+      <div class="install">
+        <aside class="req">
+          <h3>Wat je nodig hebt</h3>
+          <ul>
+            <li><b>Node.js 22.13 of nieuwer</b>Download via <a href="https://nodejs.org">nodejs.org</a>. Er zijn verder geen pakketten nodig.</li>
+            <li><b>Claude Code CLI</b>Ingelogd met je eigen Claude-account. Zie <a href="https://code.claude.com/docs/en/setup">de installatie-uitleg</a>.</li>
+            <li><b>Git</b>Of download de code als zip vanaf GitHub.</li>
+          </ul>
+          <a class="btn ghost" href="https://github.com/Yazan26/taxeer">Naar GitHub ↗</a>
+        </aside>
+        <div>
+          <div class="tabs" role="tablist">
+            <button role="tab" data-os="unix" aria-selected="true">macOS / Linux</button>
+            <button role="tab" data-os="win" aria-selected="false">Windows</button>
+          </div>
+          <ol class="how">
+            <li>
+              <h3>Installeer en log in bij Claude</h3>
+              <p>Sla over als je de Claude CLI al gebruikt.</p>
+              <pre data-os-panel="unix"><span class="c"># installeren, daarna één keer inloggen</span>
+curl -fsSL https://claude.ai/install.sh | bash
+claude</pre>
+              <pre data-os-panel="win" hidden><span class="c"># in PowerShell, daarna één keer inloggen</span>
+irm https://claude.ai/install.ps1 | iex
+claude</pre>
+            </li>
+            <li>
+              <h3>Haal Taxeer op</h3>
+              <pre>git clone https://github.com/Yazan26/taxeer.git
+cd taxeer</pre>
+            </li>
+            <li>
+              <h3>Start de app</h3>
+              <p>Open daarna <code>http://localhost:4321</code> in je browser.</p>
+              <pre>npm start</pre>
+            </li>
+            <li>
+              <h3>Optioneel: zet er een code op</h3>
+              <p>Zonder code kan iedereen die je app bereikt hem gebruiken. Doe dit zeker als je hem open zet voor je telefoon.</p>
+              <pre data-os-panel="unix">APP_CODE=<span class="y">kies-een-code</span> npm start</pre>
+              <pre data-os-panel="win" hidden>$env:APP_CODE="<span class="y">kies-een-code</span>"; npm start</pre>
+            </li>
+            <li>
+              <h3>Optioneel: op je telefoon</h3>
+              <p>Met <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/">cloudflared</a> krijg je een tijdelijke https-link die overal werkt. Open die op je telefoon en kies <b>Zet op beginscherm</b>: dan heb je Taxeer als app.</p>
+              <pre>cloudflared tunnel --url http://localhost:4321</pre>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band faq">
+    <div class="wrap">
+      <p class="kicker">Vragen</p>
+      <h2>Goed om te weten</h2>
+      <details><summary>Wat kost het?</summary><p>Taxeer zelf is gratis. De analyse loopt via jouw Claude-account. Standaard wordt het snelle en zuinige Haiku-model gebruikt, met een maximum van $1 per rapport en $0,25 per vraag.</p></details>
+      <details><summary>Welke sites werken?</summary><p>Marktplaats en AutoScout24 worden direct uitgelezen. Voor andere sites (Facebook Marketplace, dealersites) maak je screenshots van de advertentie en upload je die. Alleen een kenteken kan ook: dan krijg je een rapport op basis van de RDW-gegevens.</p></details>
+      <details><summary>Is het oordeel betrouwbaar?</summary><p>Het is een goede tweede mening, geen vervanging voor een keuring. Laat bij twijfel altijd een aankoopkeuring doen bij een onafhankelijke garage of de ANWB.</p></details>
+      <details><summary>Waar worden mijn gegevens bewaard?</summary><p>In de map <code>data/</code> naast de app: één SQLite-database en de foto's. Wil je het ergens anders, zet dan <code>DATA_DIR</code>. Alles blijft op je eigen computer.</p></details>
+      <details><summary>Kan ik een ander model of een andere poort gebruiken?</summary><p>Ja. Met <code>PORT</code>, <code>CLAUDE_MODEL</code>, <code>CLAUDE_EFFORT</code> en <code>CLAUDE_BIN</code> stel je dat in. Zie <code>.env.example</code> in de repo.</p></details>
+    </div>
+  </section>
+
+  <div class="wrap final">
+    <h2>Eerst proberen?</h2>
+    <p class="sub" style="margin: 0 auto 28px">De demo draait volledig in je browser met vier voorbeeldauto's. Klik rond, vink dingen af en vergelijk.</p>
+    <div class="cta">
+      <a class="btn primary" href="demo/">Open de demo →</a>
+      <a class="btn ghost" href="https://github.com/Yazan26/taxeer">Bekijk de code ↗</a>
+    </div>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      <a class="me" href="https://github.com/Yazan26"><img src="https://github.com/Yazan26.png?size=72" alt="" loading="lazy"><span><b>Gemaakt door Yazan</b>github.com/Yazan26</span></a>
+      <span>MIT-licentie · niet verbonden aan Marktplaats, AutoScout24 of de RDW</span>
+    </div>
+  </footer>
+
+  <script>
+    // OS tabs
+    const pick = os => {
+      document.querySelectorAll('[data-os]').forEach(b => b.setAttribute('aria-selected', b.dataset.os === os));
+      document.querySelectorAll('[data-os-panel]').forEach(p => p.hidden = p.dataset.osPanel !== os);
+    };
+    document.querySelectorAll('[data-os]').forEach(b => b.onclick = () => pick(b.dataset.os));
+    if (/Win/.test(navigator.platform)) pick('win');
+    // copy buttons
+    document.querySelectorAll('pre').forEach(pre => {
+      const b = document.createElement('button'); b.className = 'copy'; b.textContent = 'kopieer';
+      b.onclick = () => {
+        const text = [...pre.childNodes].filter(n => !(n.classList && (n.classList.contains('c') || n.classList.contains('copy')))).map(n => n.textContent).join('').trim();
+        navigator.clipboard.writeText(text).then(() => { b.textContent = 'gekopieerd'; setTimeout(() => b.textContent = 'kopieer', 1400); });
+      };
+      pre.append(b);
+    });
+  </script>
+</body>
+</html>
